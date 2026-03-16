@@ -13,19 +13,42 @@ font-family:Arial;
 background:#0f2027;
 color:white;
 margin:0;
+transition:0.3s;
+}
+
+.light{
+background:#f2f2f2;
+color:black;
 }
 
 header{
 background:#000;
 padding:15px;
 text-align:center;
-font-size:24px;
+font-size:26px;
+}
+
+.topbar{
+display:flex;
+justify-content:center;
+gap:10px;
+padding:10px;
+background:#1c1c1c;
+flex-wrap:wrap;
+}
+
+.search{
+padding:8px;
+border-radius:5px;
+border:none;
+width:200px;
 }
 
 .tabs{
 display:flex;
 justify-content:center;
 background:#1c1c1c;
+flex-wrap:wrap;
 }
 
 .tabs button{
@@ -34,6 +57,7 @@ background:none;
 border:none;
 color:white;
 cursor:pointer;
+font-weight:bold;
 }
 
 .toolbox{
@@ -48,6 +72,11 @@ background:#203a43;
 padding:20px;
 margin:20px 0;
 border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.3);
+}
+
+.light .container{
+background:white;
 }
 
 textarea,input{
@@ -65,6 +94,11 @@ border:none;
 border-radius:5px;
 cursor:pointer;
 color:white;
+margin:3px;
+}
+
+button:hover{
+opacity:0.8;
 }
 
 .gradient{
@@ -75,15 +109,71 @@ margin-top:10px;
 
 pre{
 white-space:pre-wrap;
+background:#111;
+padding:10px;
+border-radius:5px;
+}
+
+.light pre{
+background:#eee;
+}
+/* LIGHT MODE FIX */
+
+.light header{
+background:#ffffff;
+color:#000;
+}
+
+.light .tabs{
+background:#f0f0f0;
+}
+
+.light .tabs button{
+color:#000;
+}
+
+.light .topbar{
+background:#f0f0f0;
+}
+
+.light .container{
+background:#ffffff;
+color:#000;
+}
+
+.light textarea,
+.light input{
+background:#f7f7f7;
+color:#000;
+}
+
+.light h3{
+color:#000;
+}
+
+.light #preview{
+background:#ffffff;
+color:#000;
+}
+.light button{
+background:#007bff;
+color:white;
 }
 
 </style>
-
 </head>
 
 <body>
 
 <header>💻 Ultimate Developer Toolbox</header>
+
+<div class="topbar">
+
+<input class="search" id="searchTool" placeholder="🔎 Search tool..." onkeyup="searchTool()">
+
+<button onclick="toggleMode()">🌙 Dark / Light</button>
+
+</div>
 
 <div class="tabs">
 
@@ -103,12 +193,14 @@ white-space:pre-wrap;
 <textarea id="baseText"></textarea>
 <button onclick="encode()">Encode</button>
 <button onclick="decode()">Decode</button>
+<button onclick="copyText('baseResult')">📋 Copy</button>
 <div id="baseResult"></div>
 </div>
 
 <div class="container">
 <h3>UUID Generator</h3>
 <button onclick="genUUID()">Generate</button>
+<button onclick="copyText('uuidResult')">📋 Copy</button>
 <div id="uuidResult"></div>
 </div>
 
@@ -116,6 +208,7 @@ white-space:pre-wrap;
 <h3>SHA-256 Hash</h3>
 <textarea id="hashText"></textarea>
 <button onclick="makeHash()">Generate</button>
+<button onclick="copyText('hashResult')">📋 Copy</button>
 <div id="hashResult"></div>
 </div>
 
@@ -124,6 +217,7 @@ white-space:pre-wrap;
 <textarea id="urlText"></textarea>
 <button onclick="encodeURL()">Encode</button>
 <button onclick="decodeURL()">Decode</button>
+<button onclick="copyText('urlResult')">📋 Copy</button>
 <div id="urlResult"></div>
 </div>
 
@@ -150,13 +244,13 @@ white-space:pre-wrap;
 
 </div>
 
-<!-- TEXT TOOLS -->
+<!-- TEXT -->
 
 <div id="text" class="toolbox">
 
 <div class="container">
 <h3>Regex Tester</h3>
-<input id="pattern" placeholder="pattern">
+<input id="pattern">
 <textarea id="regexText"></textarea>
 <button onclick="testRegex()">Test</button>
 <div id="regexResult"></div>
@@ -173,12 +267,13 @@ white-space:pre-wrap;
 <h3>Code Minifier</h3>
 <textarea id="code"></textarea>
 <button onclick="minify()">Minify</button>
+<button onclick="copyText('minResult')">📋 Copy</button>
 <div id="minResult"></div>
 </div>
 
 </div>
 
-<!-- DEV TOOLS -->
+<!-- DEV -->
 
 <div id="dev" class="toolbox">
 
@@ -186,17 +281,26 @@ white-space:pre-wrap;
 <h3>JWT Token Decoder</h3>
 <textarea id="jwt"></textarea>
 <button onclick="decodeJWT()">Decode</button>
+<button onclick="copyText('jwtResult')">📋 Copy</button>
 <pre id="jwtResult"></pre>
 </div>
 
 <div class="container">
 <h3>QR Code Generator</h3>
-<input id="qr" placeholder="Enter text or URL">
-<button onclick="generateQR()">Generate</button>
-<br><br>
-<img id="qrImg">
-</div>
 
+<input id="qr">
+
+<button onclick="generateQR()">Generate</button>
+
+<button onclick="copyQR()">📋 Copy QR</button>
+
+<button onclick="downloadQR()">⬇ Download QR</button>
+
+<br><br>
+
+<img id="qrImg">
+
+</div>
 <div class="container">
 <h3>API Tester</h3>
 <input id="api">
@@ -215,96 +319,141 @@ document.getElementById(id).style.display="block"
 
 openTab("security")
 
+function copyText(id){
+let text=document.getElementById(id).innerText
+navigator.clipboard.writeText(text)
+alert("Copied!")
+}
+
+function toggleMode(){
+document.body.classList.toggle("light")
+}
+
+function searchTool(){
+let input=document.getElementById("searchTool").value.toLowerCase()
+let tools=document.querySelectorAll(".container")
+
+tools.forEach(tool=>{
+let title=tool.innerText.toLowerCase()
+tool.style.display=title.includes(input)?"block":"none"
+})
+}
+
 function encode(){
-let t=document.getElementById("baseText").value
-document.getElementById("baseResult").innerText=btoa(t)
+baseResult.innerText=btoa(baseText.value)
 }
 
 function decode(){
-let t=document.getElementById("baseText").value
-document.getElementById("baseResult").innerText=atob(t)
+baseResult.innerText=atob(baseText.value)
 }
 
 function genUUID(){
-document.getElementById("uuidResult").innerText=crypto.randomUUID()
+uuidResult.innerText=crypto.randomUUID()
 }
 
 async function makeHash(){
-let buf=new TextEncoder().encode(document.getElementById("hashText").value)
+let buf=new TextEncoder().encode(hashText.value)
 let hash=await crypto.subtle.digest("SHA-256",buf)
 let arr=Array.from(new Uint8Array(hash))
-document.getElementById("hashResult").innerText=arr.map(b=>b.toString(16).padStart(2,"0")).join("")
+hashResult.innerText=arr.map(b=>b.toString(16).padStart(2,"0")).join("")
 }
 
 function encodeURL(){
-let t=document.getElementById("urlText").value
-document.getElementById("urlResult").innerText=encodeURIComponent(t)
+urlResult.innerText=encodeURIComponent(urlText.value)
 }
 
 function decodeURL(){
-let t=document.getElementById("urlText").value
-document.getElementById("urlResult").innerText=decodeURIComponent(t)
+urlResult.innerText=decodeURIComponent(urlText.value)
 }
 
-document.getElementById("colorPick").oninput=function(){
-document.getElementById("colorResult").innerText=this.value
-}
+colorPick.oninput=()=>colorResult.innerText=colorPick.value
 
 function gradient(){
-let c1=document.getElementById("c1").value
-let c2=document.getElementById("c2").value
-let g="linear-gradient(90deg,"+c1+","+c2+")"
-document.getElementById("gradBox").style.background=g
-document.getElementById("gradCode").innerText=g
+let g="linear-gradient(90deg,"+c1.value+","+c2.value+")"
+gradBox.style.background=g
+gradCode.innerText=g
 }
 
 function testRegex(){
-let p=document.getElementById("pattern").value
-let t=document.getElementById("regexText").value
-let r=new RegExp(p,"g")
-document.getElementById("regexResult").innerText=t.match(r)
+let r=new RegExp(pattern.value,"g")
+regexResult.innerText=regexText.value.match(r)
 }
 
 function render(){
-let t=document.getElementById("md").value
-document.getElementById("preview").innerHTML=marked.parse(t)
+preview.innerHTML=marked.parse(md.value)
 }
 
 function minify(){
-let c=document.getElementById("code").value
-document.getElementById("minResult").innerText=c.replace(/\s+/g," ")
+minResult.innerText=code.value.replace(/\s+/g," ")
 }
 
 function decodeJWT(){
-let t=document.getElementById("jwt").value.split(".")
+let t=jwt.value.split(".")
 let payload=JSON.parse(atob(t[1]))
-document.getElementById("jwtResult").textContent=JSON.stringify(payload,null,2)
+jwtResult.textContent=JSON.stringify(payload,null,2)
 }
-
-/* ✅ FIXED QR CODE GENERATOR */
 
 function generateQR(){
-
-let text=document.getElementById("qr").value.trim()
-
-if(text===""){
-alert("Please enter text or URL")
-return
-}
-
-let qrURL="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data="+encodeURIComponent(text)
-
-document.getElementById("qrImg").src=qrURL
-
+let text=qr.value.trim()
+if(text===""){alert("Enter text");return}
+qrImg.src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data="+encodeURIComponent(text)
 }
 
 async function callAPI(){
-let url=document.getElementById("api").value
-let r=await fetch(url)
+let r=await fetch(api.value)
 let d=await r.json()
-document.getElementById("apiResult").textContent=JSON.stringify(d,null,2)
+apiResult.textContent=JSON.stringify(d,null,2)
+}
+function copyQR(){
+
+let img=document.getElementById("qrImg")
+
+fetch(img.src)
+.then(res=>res.blob())
+.then(blob=>{
+
+const item=new ClipboardItem({ "image/png": blob })
+
+navigator.clipboard.write([item])
+
+alert("QR Code copied!")
+
+})
+
+}
+function downloadQR(){
+
+let img=document.getElementById("qrImg")
+
+if(!img.src){
+alert("Generate QR first")
+return
 }
 
+let canvas=document.createElement("canvas")
+let ctx=canvas.getContext("2d")
+
+let image=new Image()
+image.crossOrigin="anonymous"
+
+image.onload=function(){
+
+canvas.width=image.width
+canvas.height=image.height
+
+ctx.drawImage(image,0,0)
+
+let link=document.createElement("a")
+link.download="qr-code.png"
+link.href=canvas.toDataURL()
+
+link.click()
+
+}
+
+image.src=img.src
+
+}
 </script>
 
 </body>
