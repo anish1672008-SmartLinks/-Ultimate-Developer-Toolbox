@@ -5,6 +5,7 @@
 <title>Ultimate Developer Toolbox</title>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 
 <style>
 
@@ -160,6 +161,21 @@ background:#007bff;
 color:white;
 }
 
+
+/* BARCODE GENERATOR */
+.barcode-box{
+background:white;
+padding:25px;
+margin-top:20px;
+border-radius:8px;
+text-align:center;
+overflow-x:auto;
+}
+#barcode{
+max-width:100%;
+height:auto;
+}
+
 </style>
 </head>
 
@@ -308,6 +324,20 @@ color:white;
 <pre id="apiResult"></pre>
 </div>
 
+<div class="container">
+<h3>Barcode Generator</h3>
+
+<input type="text" id="barcodeText" placeholder="Enter any name or text..." autocomplete="off">
+
+<button onclick="generateBarcode()">Generate Barcode</button>
+<button onclick="copyBarcode()">📋 Copy Barcode</button>
+<button onclick="downloadBarcode()">⬇ Download Barcode</button>
+
+<div class="barcode-box">
+<svg id="barcode"></svg>
+</div>
+</div>
+
 </div>
 
 <script>
@@ -454,6 +484,133 @@ link.click()
 image.src=img.src
 
 }
+
+// =========================
+// BARCODE GENERATOR
+// =========================
+
+function generateBarcode(){
+    const text = document.getElementById("barcodeText").value.trim();
+
+    if(text === ""){
+        alert("Please enter some text first.");
+        return;
+    }
+
+    try{
+        JsBarcode("#barcode", text, {
+            format:"CODE128",
+            width:2,
+            height:100,
+            displayValue:false,
+            margin:10,
+            background:"#ffffff",
+            lineColor:"#000000"
+        });
+    }catch(error){
+        alert("Barcode could not be generated. Please use normal text.");
+        console.error(error);
+    }
+}
+
+async function copyBarcode(){
+    const svg = document.getElementById("barcode");
+
+    if(!svg.getAttribute("width")){
+        alert("Please generate a barcode first.");
+        return;
+    }
+
+    try{
+        const serializer = new XMLSerializer();
+        const svgData = serializer.serializeToString(svg);
+        const svgBlob = new Blob([svgData], {
+            type:"image/svg+xml;charset=utf-8"
+        });
+
+        const url = URL.createObjectURL(svgBlob);
+        const image = new Image();
+
+        image.onload = async function(){
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width;
+            canvas.height = image.height;
+
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.drawImage(image,0,0);
+
+            URL.revokeObjectURL(url);
+
+            canvas.toBlob(async function(blob){
+                try{
+                    const item = new ClipboardItem({"image/png":blob});
+                    await navigator.clipboard.write([item]);
+                    alert("Barcode copied!");
+                }catch(error){
+                    alert("Your browser does not allow copying images from this page.");
+                    console.error(error);
+                }
+            },"image/png");
+        };
+
+        image.src = url;
+    }catch(error){
+        alert("Could not copy the barcode.");
+        console.error(error);
+    }
+}
+
+function downloadBarcode(){
+    const svg = document.getElementById("barcode");
+
+    if(!svg.getAttribute("width")){
+        alert("Please generate a barcode first.");
+        return;
+    }
+
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg);
+    const svgBlob = new Blob([source], {
+        type:"image/svg+xml;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(svgBlob);
+    const image = new Image();
+
+    image.onload = function(){
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(image,0,0);
+
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = "anish-smart-links-barcode.png";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    image.src = url;
+}
+
+document.getElementById("barcodeText").addEventListener("keydown",function(event){
+    if(event.key === "Enter"){
+        generateBarcode();
+    }
+});
+
+
 </script>
 
 </body>
